@@ -94,7 +94,7 @@ def registrar_venda(produtos, vendas, nome_produto, quantidade):
 def listar_vendas(vendas):
     return [str(v) for v in vendas]
 
-st.title("📦 Controle de Estoque e Vendas")
+st.title("Controle de Estoque e Vendas")
 
 produtos = carregar_produtos()
 vendas = carregar_vendas()
