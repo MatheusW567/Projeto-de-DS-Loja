@@ -1,6 +1,6 @@
+import streamlit as st
 import os
 from datetime import datetime
-
 
 class Produto:
     def __init__(self, nome, preco, quantidade):
@@ -11,7 +11,6 @@ class Produto:
     def __str__(self):
         return f"{self.nome} | Preço: R${self.preco:.2f} | Estoque: {self.quantidade}"
 
-
 class Venda:
     def __init__(self, produto, quantidade):
         self.data = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
@@ -21,7 +20,6 @@ class Venda:
 
     def __str__(self):
         return f"{self.data} | Produto: {self.produto} | Quantidade: {self.quantidade} | Total: R${self.valor_total:.2f}"
-
 
 def carregar_produtos():
     produtos = []
@@ -35,12 +33,10 @@ def carregar_produtos():
                     pass
     return produtos
 
-
 def salvar_produtos(produtos):
     with open("produtos.txt", "w", encoding="utf-8") as f:
         for p in produtos:
             f.write(f"{p.nome};{p.preco};{p.quantidade}\n")
-
 
 def carregar_vendas():
     vendas = []
@@ -50,13 +46,12 @@ def carregar_vendas():
                 try:
                     data, produto, qtd, total = linha.strip().split(";")
                     venda = Venda(Produto(produto, float(total)/int(qtd), int(qtd)), int(qtd))
-                    venda.data = data 
+                    venda.data = data
                     venda.valor_total = float(total)
                     vendas.append(venda)
                 except ValueError:
                     pass
     return vendas
-
 
 def salvar_vendas(vendas):
     with open("vendas.txt", "w", encoding="utf-8") as f:
@@ -73,15 +68,13 @@ def cadastrar_produto(produtos, nome, preco, quantidade):
     p = buscar_produto(produtos, nome)
     if p:
         p.preco = preco
-        p.quantidade += quantidade 
+        p.quantidade += quantidade
     else:
         produtos.append(Produto(nome, preco, quantidade))
     salvar_produtos(produtos)
 
-
 def listar_produtos(produtos):
     return [str(p) for p in produtos]
-
 
 def registrar_venda(produtos, vendas, nome_produto, quantidade):
     p = buscar_produto(produtos, nome_produto)
@@ -98,66 +91,57 @@ def registrar_venda(produtos, vendas, nome_produto, quantidade):
     salvar_vendas(vendas)
     return True, f"Venda registrada: {venda}"
 
-
 def listar_vendas(vendas):
     return [str(v) for v in vendas]
 
+st.title("📦 Controle de Estoque e Vendas")
 
-if __name__ == "__main__":
-    produtos = carregar_produtos()
-    vendas = carregar_vendas()
+produtos = carregar_produtos()
+vendas = carregar_vendas()
 
-    while True:
-        print("\n--- MENU ---")
-        print("1. Cadastrar Produto")
-        print("2. Listar Produtos")
-        print("3. Registrar Venda")
-        print("4. Listar Vendas")
-        print("5. Sair")
+aba = st.sidebar.radio("Menu", ["Cadastrar Produto", "Listar Produtos", "Registrar Venda", "Listar Vendas"])
 
-        opcao = input("Escolha: ").strip()
+if aba == "Cadastrar Produto":
+    st.header("Cadastrar Produto")
+    nome = st.text_input("Nome do produto")
+    preco = st.number_input("Preço", min_value=0.0, format="%.2f")
+    quantidade = st.number_input("Quantidade", min_value=0, step=1)
 
-        if opcao == "1":
-            nome = input("Nome: ").strip()
-            try:
-                preco = float(input("Preço: ").strip())
-                qtd = int(input("Quantidade: ").strip())
-                if preco < 0 or qtd < 0:
-                    print("Preço e quantidade devem ser positivos.")
-                    continue
-            except ValueError:
-                print("Entrada inválida para preço ou quantidade.")
-                continue
-            cadastrar_produto(produtos, nome, preco, qtd)
-            print("Produto cadastrado/atualizado com sucesso.")
-
-        elif opcao == "2":
-            if produtos:
-                for p in listar_produtos(produtos):
-                    print(p)
-            else:
-                print("Nenhum produto cadastrado.")
-
-        elif opcao == "3":
-            nome = input("Produto vendido: ").strip()
-            try:
-                qtd = int(input("Quantidade: ").strip())
-            except ValueError:
-                print("Quantidade inválida.")
-                continue
-            sucesso, msg = registrar_venda(produtos, vendas, nome, qtd)
-            print(msg)
-
-        elif opcao == "4":
-            if vendas:
-                for v in listar_vendas(vendas):
-                    print(v)
-            else:
-                print("Nenhuma venda registrada.")
-
-        elif opcao == "5":
-            print("Saindo...")
-            break
-
+    if st.button("Salvar Produto"):
+        if nome.strip() == "":
+            st.error("Nome do produto não pode estar vazio.")
         else:
-            print("Opção inválida. Tente novamente.")
+            cadastrar_produto(produtos, nome, preco, int(quantidade))
+            st.success("Produto cadastrado/atualizado com sucesso!")
+
+elif aba == "Listar Produtos":
+    st.header("Lista de Produtos")
+    if produtos:
+        for p in listar_produtos(produtos):
+            st.write(p)
+    else:
+        st.info("Nenhum produto cadastrado.")
+
+elif aba == "Registrar Venda":
+    st.header("Registrar Venda")
+    nomes_produtos = [p.nome for p in produtos]
+    if nomes_produtos:
+        nome_selecionado = st.selectbox("Produto", nomes_produtos)
+        quantidade = st.number_input("Quantidade", min_value=1, step=1)
+
+        if st.button("Registrar Venda"):
+            sucesso, msg = registrar_venda(produtos, vendas, nome_selecionado, int(quantidade))
+            if sucesso:
+                st.success(msg)
+            else:
+                st.error(msg)
+    else:
+        st.warning("Cadastre produtos antes de registrar vendas.")
+
+elif aba == "Listar Vendas":
+    st.header("Histórico de Vendas")
+    if vendas:
+        for v in listar_vendas(vendas):
+            st.write(v)
+    else:
+        st.info("Nenhuma venda registrada.")
